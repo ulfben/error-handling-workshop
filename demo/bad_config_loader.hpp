@@ -11,7 +11,6 @@ struct Config {
 enum class ConfigError {
     CannotOpen,
     ParseError,
-    MissingField,
     InvalidValue,
 };
 
