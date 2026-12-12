@@ -40,11 +40,11 @@ TEST(ConfigLoader, HandlesMalformedFile)
     EXPECT_FALSE(load_config(path.string())); // ConfigError::ParseError
 }
 
-TEST(ConfigLoader, HandlesMissingField)
+TEST(ConfigLoader, RejectsTruncatedConfig)
 {
     const auto path = fixture_path("config_missing_field.txt");
     ASSERT_TRUE(std::filesystem::is_regular_file(path)) << path;
-    EXPECT_FALSE(load_config(path.string())); // ConfigError::MissingField
+    EXPECT_FALSE(load_config(path.string())); // ConfigError::ParseError
 }
 
 TEST(ConfigLoader, HandlesInvalidValues)

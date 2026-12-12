@@ -45,7 +45,7 @@ My Awesome Game
 ### Sample files are in data/:
 
 * config_ok.txt – valid config.
-* config_missing_field.txt – only the width line is present.
+* config_missing_field.txt – a truncated file with only the width line.
 * config_invalid_value.txt – values that should be rejected.
 * config_malformed.txt – non-numeric where a number is expected.
 
@@ -135,15 +135,14 @@ Return a `Config` on success and a `std::unexpected` holding the error code on f
 Config load_config(const std::string& path);
 ```
 
-Return a `Config` on success. For a documented load failure, throw a `ConfigLoadException` with the matching code and a useful diagnostic. The caller can inspect `code()` and `what()`.
+Return a `Config` on success. For a documented load failure, you can throw the supplied `ConfigLoadException` with the matching error code or define a distinct exception type for each failure category. Provide a useful diagnostic in either case.
 
-Both interfaces use the same error policy:
+Both interfaces use the same failure categories. The table names them using `ConfigError`.
 
 | Input problem | Error code |
 |---|---|
 | The file cannot be opened | `CannotOpen` |
-| A required line is absent, or the title is empty | `MissingField` |
-| A dimension line is not a valid integer | `ParseError` |
+| A required line is absent, a dimension line is not a valid integer, or the title is empty | `ParseError` |
 | A parsed dimension is zero or negative | `InvalidValue` |
 
 Use the warm-up to explain why an invalid dimension from the file is a load failure. The code that uses a successfully loaded `Config` can rely on positive dimensions.
@@ -173,10 +172,12 @@ Adapt the baseline Google Test cases in `tests/test.cpp` to your chosen interfac
 | `config_ok.txt` | Success and all three config fields |
 | `does_not_exist.txt` | `ConfigError::CannotOpen` |
 | `config_malformed.txt` | `ConfigError::ParseError` |
-| `config_missing_field.txt` | `ConfigError::MissingField` |
+| `config_missing_field.txt` (truncated file) | `ConfigError::ParseError` |
 | `config_invalid_value.txt` | `ConfigError::InvalidValue` |
 
-With `std::expected`, assert that a failure result has no value before reading `error()`. With exceptions, fail the test if the call returns normally, then catch `const ConfigLoadException&` and check its `code()`. Checking only the exception type leaves the four failure cases indistinguishable.
+With `std::expected`, assert that a failure result has no value before reading `error()`. With the supplied exception class, fail the test if the call returns normally, then catch `const ConfigLoadException&` and check its `code()`. With distinct exception classes, use `EXPECT_THROW` to check the specific type.
+
+Keep both the malformed-file and truncated-file tests. They exercise different inputs even though both report a parse error.
 
 Get the valid and invalid-value cases passing first. Then work through the other failures and run the full suite.
 
