@@ -1,4 +1,6 @@
-# Error Handling Workshop – Modern C++ and Best Practices
+# Error Handling Workshop
+
+*A workshop in [Modern C++ Best Practices](https://www.uu.se/en/study/course?query=5SD818) at Uppsala University, Campus Gotland.*
 
 This workshop is about **designing and implementing an error handling strategy** for a small but realistic module: loading a game configuration from a file.
 
@@ -14,13 +16,15 @@ The focus is not on the file format itself, but on **how the API signals failure
 
 ## Set up the workshop
 
-Open `error-handling-workshop.sln` in Visual Studio 2026 with **Desktop development with C++** and **Test Adapter for Google Test** installed. The solution uses the v145 toolset and `/std:c++latest`.
+Fork this repository and clone your fork, or download the source ZIP from the **Code** menu and extract it. Open `error-handling-workshop.sln` in Visual Studio 2026 with **Desktop development with C++** and **Test Adapter for Google Test** installed. The solution uses the v145 toolset and `/std:c++latest`.
 
 1. Open **View > Solution Explorer** if the panel is closed. Right-click the top-level **Solution 'error-handling-workshop'** node and choose **Restore NuGet Packages**. Visual Studio downloads the Google Test package specified by the project.
 2. Right-click the **tests** project in Solution Explorer and choose **Build**.
 3. Open **Test > Test Explorer** and choose **Run All**. Check that the five baseline tests pass before changing any code.
 
 If **Restore NuGet Packages** is missing, open **Tools > NuGet Package Manager > Package Manager Settings**. Under **Package Restore**, enable **Allow NuGet to download missing packages**, then retry. If NuGet cannot find the package, check that **nuget.org** is enabled under **Package Sources**. Its source URL is `https://api.nuget.org/v3/index.json`. [Microsoft's package restore instructions](https://learn.microsoft.com/en-us/nuget/consume-packages/package-restore)
+
+If you downloaded the ZIP, create a local Git repository and commit the original starter after checking that the five baseline tests pass. If you cloned the repository, the starting code is already committed. Make a separate commit for each working refactoring step.
 
 During the refactor, build the **tests** project on its own. It compiles the loader directly, so the old demo call site can wait until Part 5.
 
@@ -33,6 +37,8 @@ The configuration format is intentionally simple:
 - First line: `width` (integer)
 - Second line: `height` (integer)
 - Third line: `title` (string, rest of line)
+
+A dimension line must contain a complete integer. An input such as `720px` is invalid. The title is required and must be nonempty.
 
 Example:
 
@@ -127,7 +133,7 @@ Choose one interface. The header already supplies `ConfigError` and `ConfigLoadE
 std::expected<Config, ConfigError> load_config(const std::string& path);
 ```
 
-Return a `Config` on success and a `std::unexpected` holding the error code on failure.
+Include `<expected>` in the header. Return a `Config` on success and a `std::unexpected` holding the error code on failure.
 
 **Option B — exceptions**
 
@@ -177,9 +183,11 @@ Adapt the baseline Google Test cases in `tests/test.cpp` to your chosen interfac
 
 With `std::expected`, assert that a failure result has no value before reading `error()`. With the supplied exception class, fail the test if the call returns normally, then catch `const ConfigLoadException&` and check its `code()`. With distinct exception classes, use `EXPECT_THROW` to check the specific type.
 
-Keep both the malformed-file and truncated-file tests. They exercise different inputs even though both report a parse error.
+Keep both the malformed-file and truncated-file tests. They exercise different inputs even though both report a parse error. Check the error category promised by your API. Check the precise message text separately if its wording is part of the promised behaviour.
 
 Get the valid and invalid-value cases passing first. Then work through the other failures and run the full suite.
+
+If you have time, add a further test for an interesting input such as a present but empty title, a dimension line containing extra text, or a valid file whose final line ends at EOF.
 
 ---
 
@@ -196,3 +204,13 @@ Build the whole solution. Run the demo with `data/config_ok.txt` and `data/confi
 - Extend `Config` with more fields and adjust your error handling.
 - Add a function to save config back to disk and decide how it reports errors.
 - Add a thin `ConfigLoader` type that holds the path and has a `reload()` member, and decide how it reports and stores the last error.
+
+## Reading and references
+
+- *A Tour of C++*, third edition, chapter 4 (Error Handling).
+- *C++ Core Guidelines Explained*, chapters 9 and 12.
+- [Modern C++ Best Practices course syllabus](https://www.uu.se/en/study/syllabus?query=51136).
+
+## Previous edition
+
+The 2025 tag preserves the workshop as it was before the 2026 revision.
